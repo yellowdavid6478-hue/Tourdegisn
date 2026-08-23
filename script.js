@@ -114,6 +114,7 @@
   /* ---------- Booking form validation (front-end only demo) ---------- */
   const form = document.getElementById('bookingForm');
   const formStatus = document.getElementById('formStatus');
+  const GOOGLE_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbxulFRKrSkk1r7G2yFhr2qkJk8OxPLoMqhq2MRUEq_oppTiZGVLDMbegc5qNF49bLKw/exec';
 
   const validators = {
     fullName: (v) => v.trim().length >= 2 || '이름을 입력해주세요.',
@@ -160,12 +161,29 @@
         return;
       }
 
-      // GitHub Pages는 기본적으로 서버가 없어 실제 전송이 이루어지지 않습니다.
-      // 실제 예약 접수를 받으려면 Formspree, EmailJS 같은 서비스와 연동해주세요.
-      formStatus.textContent = `${form.elements.fullName.value.trim().split(' ')[0]}님, 예약 신청이 접수되었습니다! 24시간 이내에 이메일로 확인해 드릴게요.`;
-      formStatus.className = 'form-status success';
-      form.reset();
-      form.querySelectorAll('.field').forEach((f) => f.classList.remove('has-error'));
+     const submitBtn = form.querySelector('button[type="submit"]');
+if (submitBtn) submitBtn.disabled = true;
+
+const formData = new FormData(form);
+
+fetch(GOOGLE_SHEETS_URL, {
+  method: 'POST',
+  mode: 'no-cors',
+  body: formData,
+})
+  .then(() => {
+    formStatus.textContent = `${form.elements.fullName.value.trim().split(' ')[0]}님, 예약 신청이 접수되었습니다! 24시간 이내에 이메일로 확인해 드릴게요.`;
+    formStatus.className = 'form-status success';
+    form.reset();
+    form.querySelectorAll('.field').forEach((f) => f.classList.remove('has-error'));
+  })
+  .catch(() => {
+    formStatus.textContent = '전송 중 문제가 발생했어요. 잠시 후 다시 시도해주시거나 이메일로 문의해주세요.';
+    formStatus.className = 'form-status error';
+  })
+  .finally(() => {
+    if (submitBtn) submitBtn.disabled = false;
+  });
     });
 
     // Clear individual field errors as the person corrects them
